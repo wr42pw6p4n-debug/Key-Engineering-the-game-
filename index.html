@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Key Engineering — Crane Challenge</title>
+<style>
+:root{--navy:#10263d;--blue:#1769aa;--yellow:#ffc928;--pale:#eef4f8;--ink:#172536}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#eaf1f6,#d8e4ed);font-family:Arial,Helvetica,sans-serif;color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:16px}
+.game{width:min(760px,100%);background:white;border-radius:18px;overflow:hidden;box-shadow:0 14px 40px #10263d22}
+header{background:var(--navy);color:white;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:900;letter-spacing:1.5px;font-size:20px}.brand span{color:var(--yellow)}
+.tag{font-size:11px;letter-spacing:1.4px;color:#c9d8e6}
+main{padding:18px}
+.intro{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#617184;font-size:13px}
+.stats{display:flex;gap:8px}.stat{background:var(--pale);border-radius:10px;padding:8px 12px;text-align:center;min-width:76px}.stat b{display:block;font-size:20px;color:var(--blue)}.stat small{font-size:10px;color:#627488;text-transform:uppercase;letter-spacing:1px}
+canvas{width:100%;display:block;background:#eaf2f7;border:1px solid #d5e0e8;border-radius:12px;touch-action:none}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:13px}
+.pad{display:flex;gap:7px;align-items:center}.btn{border:0;border-radius:10px;background:var(--navy);color:white;font-weight:700;padding:11px 15px;cursor:pointer;box-shadow:0 3px 0 #071522}.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #071522}.btn.yellow{background:var(--yellow);color:var(--navy);box-shadow:0 3px 0 #d3a000}.btn.light{background:#e8eef3;color:var(--navy);box-shadow:0 3px 0 #c9d4dd}
+.help{font-size:12px;color:#637386;line-height:1.5;margin:12px 2px 0}
+.overlay{position:relative}.message{margin-top:12px;padding:12px;border-radius:10px;background:#fff8df;color:#604b09;font-size:13px;display:none}
+footer{border-top:1px solid #edf1f4;padding:12px 18px;text-align:center;color:#8190a0;font-size:10px;letter-spacing:1px}
+@media(max-width:480px){header{padding:15px}.brand{font-size:17px}main{padding:13px}.btn{padding:12px 13px}.stat{min-width:65px}}
+</style>
+</head>
+<body>
+<div class="game">
+<header><div class="brand">KEY <span>ENGINEERING</span></div><div class="tag">THE CRANE CHALLENGE</div></header>
+<main>
+ <div class="intro"><div><h1>Can you beat the clock?</h1><div class="sub">Pick up the load and drop it in the marked bay.</div></div>
+ <div class="stats"><div class="stat"><b id="score">0</b><small>Score</small></div><div class="stat"><b id="time">60</b><small>Seconds</small></div></div></div>
+ <canvas id="game" width="700" height="390" aria-label="Crane challenge game"></canvas>
+ <div class="controls">
+  <div class="pad"><button class="btn light" data-key="left">◀</button><button class="btn light" data-key="right">▶</button><button class="btn light" data-key="down">▼</button><button class="btn light" data-key="up">▲</button></div>
+  <div class="pad"><button class="btn yellow" id="grab">PICK / DROP</button><button class="btn" id="restart">RESTART</button></div>
+ </div>
+ <div class="help">Controls: use ← → to move the crane, ↑ ↓ to raise/lower the hook, and SPACE to pick up or drop the load. On a phone, use the buttons. Deliver as many loads as you can in 60 seconds!</div>
+ <div class="message" id="message"></div>
+</main>
+<footer>A LITTLE FUN FROM KEY ENGINEERING · OVERHEAD CRANE SPECIALISTS</footer>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d');
+const scoreEl=document.getElementById('score'),timeEl=document.getElementById('time'),msg=document.getElementById('message');
+let craneX,hookY,load,carried,score,timeLeft,playing,last,keys={},flash=0;
+const bay={x:560,y:300,w:100,h:60};
+function reset(){craneX=115;hookY=220;load={x:300,y:300,w:34,h:28};carried=false;score=0;timeLeft=60;playing=true;last=performance.now();flash=0;scoreEl.textContent='0';timeEl.textContent='60';msg.style.display='none';requestAnimationFrame(loop)}
+function action(){
+ if(!playing)return;
+ if(!carried && Math.abs((craneX+20)- (load.x+17))<42 && Math.abs((hookY+15)-(load.y+14))<45){carried=true;flash=20}
+ else if(carried){if(craneX+20>bay.x-12&&craneX+20<bay.x+bay.w+12&&hookY>bay.y-30&&hookY<bay.y+bay.h+10){score++;scoreEl.textContent=score;carried=false;load={x:90+Math.random()*410,y:290,w:34,h:28};flash=30}else{carried=false;load.x=Math.max(35,Math.min(630,craneX+4));load.y=Math.min(320,hookY+48)}}
+}
+function draw(){
+ ctx.clearRect(0,0,700,390);
+ // warehouse
+ ctx.fillStyle='#dce8f0';ctx.fillRect(0,0,700,390);
+ ctx.fillStyle='#c5d5e0';ctx.fillRect(0,0,700,70);
+ for(let x=20;x<700;x+=70){ctx.fillStyle='#b6c8d5';ctx.fillRect(x,18,42,35)}
+ ctx.fillStyle='#304a60';ctx.fillRect(0,78,700,9);
+ // crane rail and trolley
+ ctx.fillStyle='#1769aa';ctx.fillRect(0,55,700,17);
+ ctx.fillStyle='#10263d';ctx.fillRect(craneX,48,42,28);
+ ctx.fillStyle='#ffc928';ctx.fillRect(craneX+6,54,30,7);
+ // cable/hook
+ ctx.strokeStyle='#263d50';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(craneX+21,76);ctx.lineTo(craneX+21,hookY);ctx.stroke();
+ ctx.strokeStyle='#263d50';ctx.lineWidth=5;ctx.beginPath();ctx.arc(craneX+21,hookY+5,8,0,Math.PI);ctx.stroke();
+ // floor
+ ctx.fillStyle='#91a8b8';ctx.fillRect(0,350,700,40);ctx.fillStyle='#71899b';ctx.fillRect(0,350,700,5);
+ // bay
+ ctx.fillStyle='#d9f0df';ctx.fillRect(bay.x,bay.y,bay.w,bay.h);ctx.strokeStyle='#299452';ctx.lineWidth=4;ctx.setLineDash([8,5]);ctx.strokeRect(bay.x,bay.y,bay.w,bay.h);ctx.setLineDash([]);
+ ctx.fillStyle='#207a43';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText('DROP ZONE',bay.x+bay.w/2,bay.y+34);
+ // load
+ const lx=carried?craneX+4:load.x,ly=carried?hookY+17:load.y;
+ ctx.fillStyle='#d49b27';ctx.fillRect(lx,ly,load.w,load.h);ctx.fillStyle='#f6c64e';ctx.fillRect(lx+4,ly+4,load.w-8,7);
+ ctx.strokeStyle='#805b17';ctx.lineWidth=2;ctx.strokeRect(lx,ly,load.w,load.h);
+ ctx.fillStyle='#805b17';ctx.font='bold 10px Arial';ctx.fillText('LOAD',lx+17,ly+20);
+ // hints
+ ctx.textAlign='left';ctx.fillStyle='#5e7181';ctx.font='12px Arial';ctx.fillText('MOVE  •  LOWER  •  PICK UP  •  DELIVER',18,375);
+ if(flash>0){ctx.fillStyle='#10263d';ctx.font='bold 17px Arial';ctx.textAlign='center';ctx.fillText(carried?'LOAD SECURED!':'NICE ONE!',350,125);flash--}
+}
+function loop(now){if(!playing)return;let dt=Math.min((now-last)/1000,.05);last=now;timeLeft-=dt;if(timeLeft<=0){timeLeft=0;playing=false;msg.style.display='block';msg.textContent=`Time's up! You delivered ${score} load${score===1?'':'s'}. Press RESTART to have another go.`}
+ const speed=220*dt;
+ if(keys.left)craneX-=speed;if(keys.right)craneX+=speed;if(keys.up)hookY-=speed;if(keys.down)hookY+=speed;
+ craneX=Math.max(5,Math.min(653,craneX));hookY=Math.max(100,Math.min(325,hookY));
+ if(carried){load.x=craneX+4;load.y=hookY+17}
+ timeEl.textContent=Math.ceil(timeLeft);draw();if(playing)requestAnimationFrame(loop)
+}
+document.addEventListener('keydown',e=>{const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};if(map[e.key]){keys[map[e.key]]=true;e.preventDefault()}if(e.code==='Space'){e.preventDefault();if(!e.repeat)action()}});
+document.addEventListener('keyup',e=>{const map={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};if(map[e.key])keys[map[e.key]]=false});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;const start=e=>{e.preventDefault();keys[k]=true},end=e=>{e.preventDefault();keys[k]=false};b.addEventListener('pointerdown',start);['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,end))});
+document.getElementById('grab').addEventListener('click',action);document.getElementById('restart').addEventListener('click',reset);
+reset();
+})();
+</script>
+</body></html>
