@@ -413,7 +413,7 @@ async function finish(){
  $('finalMsg').textContent=delivered+' load'+(delivered===1?'':'s')+' delivered'+(isBest&&score>0?' · new personal best!':best?' · your best: '+best:'');
  snd(440,.15,'triangle',.05);setTimeout(()=>snd(330,.25,'triangle',.05),160);
  view('over');
- const rec={player_name:player.name,company:player.company||null,score:Math.min(score,5000),loads:Math.min(delivered,100)};
+ const rec={player_name:player.name,company:player.company||null,score:Math.min(score,50000),loads:Math.min(delivered,100)};
  addLocal({player_name:rec.player_name,company:rec.company,score:rec.score});
  $('lbOverNote').textContent='Saving your score…';renderLB($('lbOver'),null,null,10);
  let saved=false;
